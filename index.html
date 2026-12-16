@@ -192,6 +192,19 @@ pre.code{background:var(--soft);border-radius:8px;padding:12px;font-size:12px;ma
     <div class="row"><label class="f">수집 시트 주소<input id="apiUrl" placeholder="https://docs.google.com/spreadsheets/d/…"></label><button type="button" class="pri" id="apiConn">연결하고 불러오기</button><button type="button" id="apiPull">지금 새로고침</button></div>
     <p class="mut" style="font-size:13px;margin:10px 0 0">claude.ai에 Google Drive 커넥터가 연결돼 있어야 해요. 시트는 보는 사람의 구글 계정으로 읽으니, 팀원과 쓰려면 시트도 함께 공유하세요. 시트 대신 <label for="apiCsv" style="text-decoration:underline;cursor:pointer">CSV 파일을 직접 올려도</label> 돼요.<input type="file" id="apiCsv" accept=".csv" hidden></p>
   </div>
+  <div class="card" id="gm-card">
+    <h2>Gmail 연결</h2>
+    <p class="d">리워드·애피어처럼 메일로 세팅을 요청하는 매체는 내 Gmail에서 세팅 요청 메일을 찾아, 가장 마지막에 요청한 금액과 기간을 가져와요. 메일은 이 브라우저에서만 읽고 어디에도 보내지 않아요. claude.ai 안에서 열면 Claude가 읽고, 이 웹 주소에서는 규칙으로 읽어요.</p>
+    <div class="stat" id="gmStat"></div>
+    <div class="row"><label class="f">Google OAuth 클라이언트 ID<input id="gcid" placeholder="1234…-abcd.apps.googleusercontent.com"></label><button type="button" class="pri" id="gcidSave">저장</button><button type="button" id="gmTest">로그인 테스트</button></div>
+    <details style="margin-top:12px"><summary class="mut" style="font-size:13px;cursor:pointer">클라이언트 ID 만드는 법 (처음 한 번, 약 5분)</summary>
+    <ol class="ol">
+      <li><div><b>Gmail API 켜기</b><p>Google Cloud 콘솔에서 프로젝트를 하나 만들고, API 및 서비스 → 라이브러리에서 "Gmail API"를 사용 설정해요.</p><a class="btn sm" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API 열기</a></div></li>
+      <li><div><b>OAuth 동의 화면</b><p>회사 Google Workspace 계정이면 사용자 유형을 "내부"로 고르면 심사 없이 바로 써요. 개인 Gmail이면 "외부"로 하고 테스트 사용자에 쓸 사람 메일을 넣어요. 범위는 gmail.readonly 하나면 돼요.</p></div></li>
+      <li><div><b>클라이언트 ID 만들기</b><p>사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID → 유형 "웹 애플리케이션". 승인된 JavaScript 원본에 <code id="gmOrigin"></code> 을 넣어요.</p><a class="btn sm" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">사용자 인증 정보 열기</a></div></li>
+      <li><div><b>여기에 붙여넣기</b><p>만들어진 클라이언트 ID를 위 칸에 넣고 저장해요. 비밀번호가 아니라서 팀원과 같이 써도 괜찮아요.</p></div></li>
+    </ol></details>
+  </div>
   <div class="card">
     <h2>처음 한 번 설정하기 (약 10분)</h2>
     <ol class="ol">
@@ -430,6 +443,7 @@ function collect_(rows) {
 </script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -833,8 +847,8 @@ function advGuess(){if(S.cfg.adv)return S.cfg.adv;const c={};S.rows.forEach(r=>{
 const terms=s=>String(s||'').split(/[,/]/).map(x=>x.replace(/\d{1,2}\s*월|\d{2,4}\s*년|-/g,' ').trim().split(/\s+/).filter(Boolean)).filter(w=>w.length).map(w=>w.length>1?`(${w.join(' ')})`:w[0]).join(' OR ');
 $('#bGmail').addEventListener('click',async()=>{imp.classList.remove('on');if(S.sample){toast('예시 화면이에요. 내 믹스를 먼저 올려주세요');return}
  const rr=S.rows.filter(r=>{const m=rule(r.media);return m&&(m.type==='reward'||m.mail)});if(!rr.length){toast('메일로 세팅하는 매체가 없어요. 매체 기준에서 "메일 세팅"을 켜주세요');return}
- const mcp=await use('mcp');if(!mcp){toast('Gmail에 연결할 수 없어요. claude.ai에서 Gmail 커넥터 연결을 확인해 주세요');return}
- const sample=await use('sample');if(!sample){toast('이 화면에서는 메일 내용을 읽을 수 없어요');return}
+ const mcp=await use('mcp');if(!mcp)return gmailWeb(rr);
+ const sample=await use('sample');if(!sample)return gmailWeb(rr);
  const groups={};rr.forEach(r=>(groups[r.media]??=[]).push(r));let total=0;const notes=[];
  const adv=advGuess(),mon=S.per?String(+S.per.start.slice(5,7))+'월':'',days=num(S.cfg.days)||60;
  for(const[n,rows]of Object.entries(groups)){const m=rule(n);log(`${n} 세팅 요청 메일 찾는 중…`);
@@ -859,6 +873,68 @@ ${RULES_TXT(new Date().getFullYear())}
 메일: ${JSON.stringify(mails)}`;
   try{const v=await sample.json(prompt,{modelTier:'default'});const[k]=addCamps(v,'Gmail',urls,n);total+=k;if(!k)notes.push(`${n} 금액을 못 찾음`)}catch(e){notes.push(`${n} 읽기 실패`)}}
  render();log(`Gmail 확인 끝 · 캠페인 ${total}개${notes.length?' · '+notes.join(' · '):''}`)});
+
+/* Gmail API 직접 연결 (claude.ai 밖, 예: GitHub Pages) */
+const GCID_DEFAULT='';
+const gcid=()=>{try{return (localStorage.getItem('mxgcid')||GCID_DEFAULT).trim()}catch(e){return GCID_DEFAULT}};
+let GTOK=null;
+function gToken(){return new Promise((res,rej)=>{const id=gcid();if(!id)return rej(new Error('noid'));
+ if(GTOK&&GTOK.exp>Date.now()+60000)return res(GTOK.t);
+ if(!(window.google&&google.accounts&&google.accounts.oauth2))return rej(new Error('Google 로그인 도구를 불러오지 못했어요. 새로고침 후 다시 해주세요'));
+ const c=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/gmail.readonly',
+  callback:r=>{if(r.error)return rej(new Error('Google 로그인 실패: '+r.error));GTOK={t:r.access_token,exp:Date.now()+(r.expires_in||3600)*1000};res(r.access_token)},
+  error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Google 로그인 창을 닫았어요':'Google 로그인 창이 막혔어요. 팝업을 허용해 주세요'))});
+ c.requestAccessToken({prompt:''})})}
+async function gapi(path,tok){const r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+path,{headers:{Authorization:'Bearer '+tok}});
+ if(r.status===401){GTOK=null;throw new Error('Google 로그인이 만료됐어요. 다시 눌러주세요')}if(!r.ok)throw new Error('Gmail API '+r.status);return r.json()}
+const b64u=s=>{try{const bin=atob(String(s).replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder('utf-8').decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}catch(e){return ''}};
+const htmlText=h=>new DOMParser().parseFromString(String(h).replace(/<br\s*\/?>|<\/p>|<\/div>|<\/tr>|<\/li>/gi,'\n'),'text/html').body.textContent||'';
+function findPart(p,mt){if(!p)return '';if(p.mimeType===mt&&p.body&&p.body.data)return b64u(p.body.data);for(const x of p.parts||[]){const t=findPart(x,mt);if(t)return t}return ''}
+const bodyOf=p=>findPart(p,'text/plain')||htmlText(findPart(p,'text/html'));
+const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n)?.value||'';
+const AM=/(\d[\d,]*(?:\.\d+)?)\s*(억|천만|백만|만)?\s*(원|krw)?/gi,UNIT={억:1e8,천만:1e7,백만:1e6,만:1e4};
+function amountsIn(l){const out=[];
+ for(const m of l.matchAll(/(?:\$|usd\s*)\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:usd|달러)/gi)){const v=Number((m[1]||m[2]).replace(/,/g,''));if(v>=100)out.push({v,c:'USD'})}
+ if(out.length)return out;
+ for(const m of l.matchAll(AM)){const raw=m[1],u=m[2],won=m[3];const n=Number(raw.replace(/,/g,''));if(!isFinite(n))continue;let v=n;
+  if(u)v=n*UNIT[u];else if(!(won&&/,\d{3}/.test(raw))&&!/,\d{3},\d{3}/.test(raw))continue;
+  if(v>=100000&&v<1e11)out.push({v:Math.round(v),c:'KRW'})}return out}
+const SKIP=/소진|정산|청구|실\s*집행|지난\s*달|전월|잔액|잔여|사용\s*금액|매출|수수료/;
+const KEYL=/세팅|셋팅|예산|증액|감액|변경|요청|집행|탑업|top\s*-?\s*up|총\s*금액|부탁/i;
+const CONF=/세팅\s*완료|셋팅\s*완료|반영\s*완료|적용\s*완료|세팅\s*했|셋팅\s*했|반영\s*했|진행\s*하겠|세팅\s*하겠|확인\s*했|확인\s*완료|완료되었|완료했/;
+function periodIn(t,y){const m=t.match(/(\d{1,2})\s*[./월]\s*(\d{1,2})\s*일?\s*(?:\([^)]*\))?\s*[~～\-–]\s*(?:(\d{1,2})\s*[./월]\s*)?(\d{1,2})\s*일?/);if(!m)return{};
+ const a=`${y}-${p2(m[1])}-${p2(m[2])}`,b=`${y}-${p2(m[3]||m[1])}-${p2(m[4])}`;return +m[1]<=12&&+m[2]<=31&&+m[4]<=31?{start:a,end:b}:{}}
+function rowFor(rows,text){if(rows.length===1)return rows[0].id;const T=nk(text);let best=null,bs=0,tie=false;
+ for(const r of rows){const toks=String(r.camp+' '+r.place).toLowerCase().split(/[\s()_\/·,\-]+/).filter(w=>w.length>=2);const s=toks.filter(w=>T.includes(nk(w))).length;if(s>bs){bs=s;best=r.id;tie=false}else if(s===bs&&s>0)tie=true}
+ return bs>0&&!tie?best:null}
+async function gmailWeb(rr){
+ if(!gcid()){tab('api');document.getElementById('gm-card')?.scrollIntoView({behavior:'smooth'});toast('먼저 "Gmail 연결"에 Google OAuth 클라이언트 ID를 넣어주세요');return}
+ let tok;try{tok=await gToken()}catch(e){toast(e.message);return}
+ const groups={};rr.forEach(r=>(groups[r.media]??=[]).push(r));let total=0;const notes=[];
+ const adv=advGuess(),mon=S.per?String(+S.per.start.slice(5,7))+'월':'',days=num(S.cfg.days)||60,yr=S.per?+S.per.start.slice(0,4):new Date().getFullYear();
+ for(const[n,rows]of Object.entries(groups)){const m=rule(n);log(`${n} 세팅 요청 메일 찾는 중…`);
+  const t=terms(m.q||n);const base=`subject:(${t}) newer_than:${days}d`;
+  const tries=[`${base} subject:(세팅 OR 셋팅 OR 예산 OR 집행 OR 운영)${adv?` subject:(${terms(adv)})`:''}${mon?` subject:"${mon}"`:''}`,`${base} subject:(세팅 OR 셋팅 OR 예산 OR 집행 OR 운영)${adv?` (${terms(adv)})`:''}`,`${base} (세팅 OR 셋팅 OR 예산)`];
+  let th=[];for(const q of tries){try{th=(await gapi('threads?maxResults=5&q='+encodeURIComponent(q),tok)).threads||[]}catch(e){notes.push(`${n} 검색 실패(${e.message})`);break}if(th.length)break}
+  if(!th.length){notes.push(`${n} 세팅 메일 없음`);continue}
+  const out=[],urls=[];
+  for(const t0 of th.slice(0,4)){let T;try{T=await gapi('threads/'+t0.id+'?format=full',tok)}catch(e){continue}
+   const ms=(T.messages||[]).map(x=>({from:hdr(x,'from'),date:new Date(+x.internalDate||Date.parse(hdr(x,'date'))||0),subj:hdr(x,'subject'),body:cleanMail(bodyOf(x.payload))}));
+   if(!ms.length)continue;const subj=(ms[0].subj||'').replace(/^\s*((re|fw|fwd|회신|전달)\s*:\s*)+/i,'').trim()||'(제목 없음)';
+   let fin=null;
+   ms.forEach((x,i)=>{for(const line of x.body.split('\n')){if(SKIP.test(line))continue;const a=amountsIn(line);if(!a.length)continue;const c={...a[a.length-1],i,line:line.trim(),pri:KEYL.test(line)||KEYL.test(x.subj)};if(c.pri||!fin||!fin.pri)fin=c}});
+   if(!fin){notes.push(`${n} "${subj.slice(0,20)}" 금액 못 찾음`);continue}
+   const fm=ms[fin.i],conf=ms.slice(fin.i+1).some(x=>x.from!==fm.from&&CONF.test(x.body));
+   const pd=periodIn(fm.body,yr);
+   urls.push('https://mail.google.com/mail/u/0/#all/'+t0.id);
+   out.push({media:n,name:subj,threadIdx:urls.length-1,amount:fin.v,currency:fin.c,start:pd.start||null,end:pd.end||null,spend:null,status:conf?'매체 확인 완료':'회신 대기',rowId:rowFor(rows,subj+' '+fin.line),evidence:`${ymd(fm.date)} ${fin.line}`.slice(0,60)})}
+  const[k]=addCamps(out,'Gmail',urls,n);total+=k;if(!k&&!notes.some(x=>x.startsWith(n)))notes.push(`${n} 금액을 못 찾음`)}
+ FLT='all';render();log(`Gmail 확인 끝 · 캠페인 ${total}개 · 메일 속 마지막 요청 금액을 규칙으로 읽었어요. 줄을 눌러 근거를 확인하세요${notes.length?' · '+notes.join(' · '):''}`)}
+$('#gcidSave')?.addEventListener('click',()=>{const v=$('#gcid').value.trim();if(v&&!/\.apps\.googleusercontent\.com$/.test(v)){toast('클라이언트 ID는 ….apps.googleusercontent.com 으로 끝나요');return}try{localStorage.setItem('mxgcid',v)}catch(e){}GTOK=null;renderGm();toast(v?'저장했어요. 이제 "세팅값 가져오기 → Gmail"을 누르세요':'지웠어요')});
+$('#gmTest')?.addEventListener('click',async()=>{try{const t=await gToken();const p=await gapi('profile',t);toast(`${p.emailAddress} 메일함에 연결됐어요`)}catch(e){toast(e.message==='noid'?'클라이언트 ID를 먼저 저장해 주세요':e.message)}});
+function renderGm(){const el=$('#gcid');if(el)el.value=gcid();const s=$('#gmStat');if(s)s.innerHTML=gcid()?'<span>상태 <b>클라이언트 ID 저장됨</b></span>':'<span>상태 <b>설정 안 됨</b></span>'}
+renderGm();
+$('#gmOrigin')&&($('#gmOrigin').textContent=location.origin);
 
 /* 복사·비우기 */
 $('#bCopy').addEventListener('click',async()=>{if(!S.rows.length)return;const T=a=>a.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t');
