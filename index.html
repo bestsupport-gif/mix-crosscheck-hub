@@ -486,9 +486,9 @@ function calc(amt,m){const k=(num(m.rate)||0)/100,v=vatIn(amt);let b;
  return m.cur==='USD'?{v:Math.round(b/(S.cfg.fx||1)*100)/100,c:'USD'}:{v:Math.round(b),c:'KRW'}}
 const expect=r=>{const m=rule(r.media);return m&&r.amt!=null?calc(r.amt,m):null};
 const tr3=x=>x.toFixed(3).replace(/\.?0+$/,'');
-function ftxt(m){if(!m)return '';if(m.type==='reward'||m.type==='plain')return 'VAT 포함 금액 그대로';const k=(num(m.rate)||0)/100;const a=[];
- if(m.type==='markup')a.push(m.f==='mul'?`× ${tr3(1-k)}`:`÷ ${tr3(1+k)}`);else if(m.type==='backfee')a.push(m.f==='div'?`÷ ${tr3(1+k)}`:`× ${tr3(1-k)}`);
- if(m.cur==='USD')a.push(`÷ 환율 ${S.cfg.fx}`);return 'VAT 포함 '+a.join(' ')}
+function ftxt(m){if(!m)return '';if(m.type==='reward'||m.type==='plain')return '(+vat)';const k=(num(m.rate)||0)/100;const a=[];
+ if(m.type==='markup')a.push(m.f==='mul'?`×${tr3(1-k)}`:`÷${tr3(1+k)}`);else if(m.type==='backfee')a.push(m.f==='div'?`÷${tr3(1+k)}`:`×${tr3(1-k)}`);
+ if(m.cur==='USD')a.push(`÷ 환율 ${S.cfg.fx}`);return a.join(' ')}
 const rkey=r=>nk(r.media)+'|'+nk(r.camp)+'|'+nk(r.place);
 const SA_RE=/파워링크|쇼핑검색|브랜드검색|검색광고|파워컨텐츠|플레이스광고|키워드|search|(^|[^a-z])sa([^a-z]|$)|검색/i;
 function sums(items){let ev=0,av=0,vt=0,cur='KRW',has=false,allE=true;for(const{r}of items){vt+=vatIn(r.amt);const e=expect(r),a=actual(r);if(e){cur=e.c;ev+=e.v}else allE=false;if(a){has=true;av+=a.v}}
