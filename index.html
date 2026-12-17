@@ -580,10 +580,10 @@ function render(){const rs=S.rows;rs.forEach(r=>{r._s=status(r);r._ch=chOf(r);r.
     const pcell=sp!=null&&pc?`<small>${(sp*100).toFixed(0)}% / ${(pc.p*100).toFixed(0)}%</small><span class="pc" title="소진율 / 기간 진척율"><i style="width:${Math.min(100,sp*100).toFixed(1)}%"></i><b style="left:${(pc.p*100).toFixed(1)}%"></b></span>`:'';
     return `<tr data-i="${i}" tabindex="0"><td><span class="bd ${r._s}">${SL[r._s]}</span></td>
     <td style="white-space:nowrap"><b style="font-weight:600">${esc(r.media)}</b><span class="sub">${m?TYPES[m.type]:'기준 필요'}</span></td>
-    <td style="min-width:150px"><b style="font-weight:500">${esc(r.camp||'—')}</b><span class="sub">${esc(grp(r))}${be&&be.d<=14?`${grp(r)?' · ':''}<span class="dd">계약 종료 ${be.d<0?'지남':'D-'+be.d}</span>`:''}</span></td>
+    <td style="min-width:150px"><b style="font-weight:500">${esc(r.camp||'—')}</b>${be&&be.d<=14?`<span class="sub"><span class="dd">계약 종료 ${be.d<0?'지남':'D-'+be.d}</span></span>`:''}</td>
     <td class="n hide-s">${esc(fmt(vatIn(r.amt)))}${S.cfg.vat==='excl'?`<span class="sub">믹스 ${esc(fmt(r.amt))} +VAT</span>`:''}</td>
     <td class="n set"><b style="font-weight:600">${e?esc(fmt(e.v,e.c)):'—'}</b><span class="sub">${esc(ftxt(m))}</span></td>
-    <td class="n">${a?esc(fmt(a.v,a.c)):'<span class="mut">—</span>'}<span class="sub">${a?`캠페인 ${a.cs.length}개${a.cs.some(x=>x.src==='API')?' · API':''}`:''}</span></td>
+    <td class="n">${a?esc(fmt(a.v,a.c)):'<span class="mut">—</span>'}</td>
     <td class="n"><span class="df ${DC[r._s]||'o'}">${r._d!=null?esc(dtxt(r._d,e)):''}</span>${r._s==='w'?'<span class="sub" style="color:var(--blu)">믹스 기간 밖 캠페인</span>':''}</td>
     <td class="hide-s">${pcell}</td></tr>`}).join('')+hdr}).join('')+sumRow(all,'g s',`${ch} 합계`)}).join('')+sumRow([...G.values()].flatMap(g=>g.items),'g t','전체 합계');
   tb.innerHTML=groups.length?body:`<tr class="e"><td colspan="8" class="empty">${FLT==='chk'?'확인할 줄이 없어요. 모두 맞게 세팅됐어요.':'조건에 맞는 줄이 없어요'}</td></tr>`}
