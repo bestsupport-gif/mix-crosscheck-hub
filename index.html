@@ -71,9 +71,7 @@ input[type=radio],input[type=checkbox]{width:auto;height:auto;accent-color:var(-
 
 <style>
 main{padding:20px 0 56px}
-.guide{border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
-.guide .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.guide h2{font-size:17px}
+.tour-sp{position:fixed;z-index:50;border-radius:10px;box-shadow:0 0 0 9999px #0000006b;pointer-events:none;transition:all .2s}.tour-pop{position:fixed;z-index:51;width:320px;max-width:calc(100vw - 24px);background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 12px 32px #00000040;padding:16px}.tour-pop .k{font-size:12px;color:var(--pt);font-weight:600}.tour-pop h3{font-size:16px;margin:4px 0 6px}.tour-pop p{margin:0;font-size:14px;color:var(--mut);line-height:1.55}.tour-pop .lg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tour-pop .ft{display:flex;align-items:center;gap:6px;margin-top:14px}.tour-pop .ft .sp{flex:1}.tour-block{position:fixed;inset:0;z-index:49}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px;margin-top:14px}
 .step{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .step .no{width:24px;height:24px;border-radius:50%;background:var(--soft);display:inline-grid;place-items:center;font-size:13px;font-weight:600}
@@ -127,15 +125,6 @@ td.set,th.set{background:var(--ptbg)}th.set{color:var(--pt);font-weight:600}td.s
 </style>
 <main><div class="w">
 <section id="v-chk">
-  <div class="guide" id="guide">
-    <div class="hd"><div><h2>이렇게 쓰면 돼요</h2><p class="mut" style="margin:4px 0 0;font-size:14px">믹스에 적힌 금액대로 매체에 세팅됐는지 캠페인 단위로 맞춰보는 화면이에요. 아래 세 단계면 끝나요.</p></div><button type="button" class="ghost sm" id="gClose">닫기</button></div>
-    <div class="steps">
-      <div class="step" id="st1"><h3><span class="no"><span>1</span></span>믹스 올리기</h3><p>이번 달 미디어믹스 엑셀을 올려요. 처음 한 번만 어느 칸이 매체·금액인지 물어봐요.</p><div class="b"><label class="btn sm pri" for="mixf">믹스 올리기</label></div></div>
-      <div class="step" id="st2"><h3><span class="no"><span>2</span></span>매체 기준 확인</h3><p>해외 매체는 VAT 포함 금액에서 마크업(11%, ÷1.11)을 빼고, 국내·리워드는 VAT 포함 금액 그대로 "세팅해야 할 금액"을 계산해요.</p><div class="b"><button type="button" class="sm" data-go="rul">매체 기준 보기</button></div></div>
-      <div class="step" id="st3"><h3><span class="no"><span>3</span></span>실제 세팅 가져오기</h3><p>API로 자동으로, 또는 관리화면을 복사해 붙여넣어 캠페인 예산을 가져오면 자동으로 맞춰봐요.</p><div class="b"><button type="button" class="sm" data-go="api">API 연결</button><button type="button" class="sm" data-act="paste">붙여넣기</button></div></div>
-    </div>
-    <div class="legend"><span><span class="bd b">믹스보다 많음</span> 믹스보다 많이 세팅됨</span><span><span class="bd l">믹스보다 적음</span> 덜 세팅됨</span><span><span class="bd w">기간 확인</span> 믹스 기간 밖 캠페인</span><span><span class="bd u">세팅값 없음</span> 아직 못 가져옴</span><span><span class="bd o">일치</span> 오차 범위 안</span></div>
-  </div>
   <div class="bar">
     <div class="seg" id="chs" role="group" aria-label="자사몰 올리브영 구분"></div>
     <div class="seg" id="flt" role="group" aria-label="상태 필터"></div>
@@ -564,8 +553,6 @@ function render(){const rs=S.rows;rs.forEach(r=>{r._s=status(r);r._ch=chOf(r);r.
  $('#chs').innerHTML=[['all','전체',rs.length],['자사몰','자사몰',rs.length-nOY],['올리브영','올리브영',nOY]].map(([k,l,n])=>`<button type="button" data-ch="${k}" aria-pressed="${CH===k}">${l}<span class="c">${n}</span></button>`).join('');
  $('#flt').innerHTML=[['all','전체',c.all],['chk','확인 필요',c.b+c.l+c.w],['u','세팅값 없음',c.u+c.q],['o','일치',c.o]].map(([k,l,n])=>`<button type="button" data-f="${k}" aria-pressed="${FLT===k}">${l}<span class="c ${k==='chk'&&n?'r':''}">${n}</span></button>`).join('');
  $('#fname').textContent=S.sample?'예시 화면':[S.file,S.per&&S.per.label].filter(Boolean).join(' · ');
- const m1=!S.sample,m2=m1&&S.rows.every(r=>rule(r.media)),m3=m1&&S.camps.length>0;
- $('#st1').classList.toggle('done',m1);$('#st2').classList.toggle('done',m2);$('#st3').classList.toggle('done',m3);
  const tb=$('#tb');
  if(!rs.length)tb.innerHTML='<tr class="e"><td colspan="8" class="empty">믹스 파일을 올리거나 이 화면에 끌어다 놓으세요</td></tr>';
  else{const q=nk(QS);const vis=r=>inCh(r)&&(FLT==='all'||(FLT==='chk'?'blw'.includes(r._s):FLT==='u'?r._s==='u'||r._s==='q':r._s===FLT))&&(!q||nk(r.media+r.camp+grp(r)+linked(r).map(x=>x.name).join('')).includes(q));
@@ -674,9 +661,30 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  const a=e.target.closest('[data-act=paste]');if(a)$('#bPaste').click()});
 const imp=$('#imp');$('#bImp').addEventListener('click',e=>{e.stopPropagation();const on=imp.classList.toggle('on');$('#bImp').setAttribute('aria-expanded',on)});
 document.addEventListener('click',e=>{if(!imp.contains(e.target)){imp.classList.remove('on');$('#bImp').setAttribute('aria-expanded','false')}});
-const setGuide=v=>{$('#guide').hidden=!v;try{localStorage.setItem('mxguide',v?'1':'0')}catch(e){}};
-$('#gClose').addEventListener('click',()=>setGuide(false));$('#bHelp').addEventListener('click',()=>{tab('chk');setGuide(true)});
-try{if(localStorage.getItem('mxguide')==='0')$('#guide').hidden=true}catch(e){}
+const TOUR=[
+ {el:'#upl',t:'믹스 올리기',d:'이번 달 미디어믹스 엑셀을 올립니다. 처음 한 번만 어느 칸이 매체·금액인지 지정하면 됩니다.'},
+ {el:'.tabs [data-tab=rul]',t:'매체 기준 확인',d:'Mark Up 매체는 VAT 포함 금액 ÷1.11, Back Fee 매체는 VAT 포함 금액 그대로 "세팅해야 할 금액"을 계산합니다.'},
+ {el:'#bImp',t:'실제 세팅값 가져오기',d:'API 연동, 관리화면 붙여넣기, Gmail 세팅 요청 메일로 실제 세팅값을 가져와 자동으로 대조합니다.'},
+ {el:'thead th.set',t:'세팅해야 할 금액과 비교',d:'믹스 기준 금액과 실제 세팅 합계의 오차를 캠페인·매체·DA/SA·전체 단위로 보여줍니다.'},
+ {el:'#flt',t:'확인이 필요한 줄만 보기',d:'"확인 필요"를 누르면 수정이 필요한 캠페인만 남습니다.',lg:1}];
+let TI=-1;const tsp=document.createElement('div'),tpop=document.createElement('div'),tblk=document.createElement('div');tsp.className='tour-sp';tpop.className='tour-pop';tblk.className='tour-block';tpop.setAttribute('role','dialog');tpop.setAttribute('aria-label','사용 안내');
+const LG='<div class="lg"><span class="bd b">믹스보다 많음</span><span class="bd l">믹스보다 적음</span><span class="bd w">기간 확인</span><span class="bd u">세팅값 없음</span><span class="bd o">일치</span></div>';
+function tourPlace(){if(TI<0)return;const el=$(TOUR[TI].el);if(!el)return;const r=el.getBoundingClientRect(),pd=6;
+ Object.assign(tsp.style,{left:r.left-pd+'px',top:r.top-pd+'px',width:r.width+pd*2+'px',height:r.height+pd*2+'px'});
+ const pw=tpop.offsetWidth,ph=tpop.offsetHeight,vw=innerWidth,vh=innerHeight;let top=r.bottom+14;if(top+ph>vh-12)top=Math.max(12,r.top-ph-14);
+ const left=Math.min(Math.max(12,r.left+r.width/2-pw/2),vw-pw-12);tpop.style.top=top+'px';tpop.style.left=left+'px'}
+function tourShow(i){TI=i;const s=TOUR[i],el=$(s.el);if(!el){i<TOUR.length-1?tourShow(i+1):tourEnd();return}
+ el.scrollIntoView({block:'center',behavior:'instant'});
+ tpop.innerHTML=`<div class="k">${i+1} / ${TOUR.length}</div><h3>${s.t}</h3><p>${s.d}</p>${s.lg?LG:''}<div class="ft"><button type="button" class="ghost sm" data-t="x">건너뛰기</button><span class="sp"></span>${i?'<button type="button" class="sm" data-t="p">이전</button>':''}<button type="button" class="sm pri" data-t="n">${i===TOUR.length-1?'시작하기':'다음'}</button></div>`;
+ if(!tpop.isConnected)document.body.append(tblk,tsp,tpop);tourPlace();tpop.querySelector('[data-t=n]').focus()}
+function tourEnd(){TI=-1;tblk.remove();tsp.remove();tpop.remove();try{localStorage.setItem('mxtour','1')}catch(e){}}
+function tourStart(){tab('chk');imp.classList.remove('on');setTimeout(()=>tourShow(0),60)}
+tpop.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t==='x')tourEnd();else if(t==='p')tourShow(TI-1);else TI<TOUR.length-1?tourShow(TI+1):tourEnd()});
+tblk.addEventListener('click',tourEnd);
+document.addEventListener('keydown',e=>{if(TI<0)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')TI<TOUR.length-1?tourShow(TI+1):tourEnd();else if(e.key==='ArrowLeft'&&TI>0)tourShow(TI-1)});
+addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);
+$('#bHelp').addEventListener('click',tourStart);
+try{if(!localStorage.getItem('mxtour'))setTimeout(()=>{if(TI<0)tourStart()},700)}catch(e){}
 
 /* 저장 */
 let db=null,ready=false;
