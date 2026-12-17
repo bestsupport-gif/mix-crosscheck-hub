@@ -457,7 +457,7 @@ const nk=s=>String(s||'').toLowerCase().replace(/[\s_\-()·./\[\]]/g,'');
 const mid=s=>{let h=7;for(const c of nk(s))h=(h*31+c.charCodeAt(0))>>>0;return 'm'+h.toString(36)};
 const uid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const use=n=>window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null);
-const TYPES={markup:'해외 마크업',backfee:'백피',reward:'리워드',plain:'국내 (VAT 포함)'};
+const TYPES={markup:'Mark up',backfee:'Back Fee',reward:'리워드',plain:'Back Fee'};
 const SL={b:'믹스보다 많음',l:'믹스보다 적음',w:'기간 확인',u:'세팅값 없음',q:'기준 필요',o:'일치'};
 const ORD={b:0,l:1,w:2,q:3,u:4,o:5};
 const DC={b:'r',l:'a',o:'o'};
